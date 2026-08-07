@@ -6,7 +6,9 @@
   "scripts": {
     "start": "bun run index.ts",
     "dev": "bun run index.ts --watch",
-    "build": "bun build --compile index.ts --outfile weather"
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "build": "bun test && bunx tsc --noEmit && bun build --compile index.ts --outfile weather"
   },
   "devDependencies": {
     "@types/bun": "latest"
