@@ -21,6 +21,14 @@ export type AppState = {
   unit: Unit;
 };
 
+export type DailyForecast = {
+  date: string;
+  tempMax: number;
+  tempMin: number;
+  weatherCode: number;
+  precipProb: number;
+};
+
 export const EMPTY_STATE: AppState = {
   defaultCityId: null,
   cities: [],

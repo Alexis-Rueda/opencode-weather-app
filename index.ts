@@ -7,8 +7,9 @@ import {
   formatCityListItem,
   formatCityWeather,
   formatSearchResult,
+  formatDailyForecast,
 } from "./src/ui/format.ts";
-import { getCurrentWeather } from "./src/services/weather.ts";
+import { getCurrentWeather, getDailyForecast } from "./src/services/weather.ts";
 import { searchCities } from "./src/services/geocoding.ts";
 import { c } from "./src/ui/colors.ts";
 
@@ -155,6 +156,42 @@ async function setDefaultCity(state: AppState): Promise<void> {
   console.log(c.green(`  Default: ${chosen.name}, ${chosen.country}`));
 }
 
+async function showDefaultForecast(state: AppState): Promise<void> {
+  const city = findCity(state, state.defaultCityId);
+  if (!city) {
+    console.log(c.dim("  No hay ciudad default. Usa opción 5 para establecer una."));
+    return;
+  }
+  try {
+    const forecast = await getDailyForecast(city.latitude, city.longitude, state.unit);
+    console.log("\n" + formatDailyForecast(city, forecast, state.unit));
+  } catch (err) {
+    console.log(c.red(`  Error: ${(err as Error).message}`));
+  }
+}
+
+async function showCityForecast(state: AppState): Promise<void> {
+  if (state.cities.length === 0) {
+    console.log(c.dim("  No hay ciudades guardadas. Usa opción 3 para agregar."));
+    return;
+  }
+  console.log("  Ciudades:");
+  state.cities.forEach((c, i) => console.log(formatCityListItem(i + 1, c)));
+  const idx = parseIndex(await prompt("  Selecciona ciudad: "), state.cities.length);
+  if (idx === null) {
+    console.log(c.dim("  Índice inválido."));
+    return;
+  }
+  const city = state.cities[idx - 1];
+  if (!city) return;
+  try {
+    const forecast = await getDailyForecast(city.latitude, city.longitude, state.unit);
+    console.log("\n" + formatDailyForecast(city, forecast, state.unit));
+  } catch (err) {
+    console.log(c.red(`  Error: ${(err as Error).message}`));
+  }
+}
+
 type ActionResult = "continue" | "exit";
 
 async function dispatch(state: AppState, option: string): Promise<ActionResult> {
@@ -173,6 +210,12 @@ async function dispatch(state: AppState, option: string): Promise<ActionResult> 
       return "continue";
     case "5":
       await setDefaultCity(state);
+      return "continue";
+    case "6":
+      await showDefaultForecast(state);
+      return "continue";
+    case "7":
+      await showCityForecast(state);
       return "continue";
     case "8": {
       state.unit = toggleUnit(state.unit);

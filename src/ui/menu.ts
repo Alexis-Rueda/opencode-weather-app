@@ -17,6 +17,8 @@ export function renderMenu(state: AppState): string {
     "  3. Buscar y agregar ciudad",
     "  4. Eliminar ciudad",
     "  5. Establecer ciudad default",
+    "  6. Pronóstico 7 días (ciudad default)",
+    "  7. Pronóstico 7 días (elegir ciudad)",
     `  8. Ajustes (${c.cyan(unitTag(state.unit))})`,
     "  9. Salir",
     c.cyan(SEPARATOR),
