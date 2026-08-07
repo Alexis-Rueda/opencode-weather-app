@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import { CONFIG_DIR_NAME } from "../utils/constants.ts";
 
 export function configDir(): string {
-  return join(homedir(), ".config", CONFIG_DIR_NAME);
+  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
+  return join(home, ".config", CONFIG_DIR_NAME);
 }
 
 export function configFilePath(filename: string): string {

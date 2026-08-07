@@ -35,7 +35,7 @@ jobs:
 
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -84,11 +84,14 @@ jobs:
           mkdir -p release-assets
           mv "${{ matrix.binary_name }}" "release-assets/${{ matrix.asset_name }}"
           cd release-assets
+          if [ -f "${{ matrix.asset_name }}" ] && command -v chmod >/dev/null 2>&1; then
+            chmod +x "${{ matrix.asset_name }}"
+          fi
           sha256sum "${{ matrix.asset_name }}" >> sha256.txt
 
       - name: upload artifact
         if: steps.tag_check.outputs.exists != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: release-assets-${{ matrix.os }}
           path: release-assets/
@@ -100,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -124,7 +127,7 @@ jobs:
           fi
 
       - name: download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           path: dist
           merge-multiple: true
