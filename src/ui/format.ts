@@ -1,4 +1,5 @@
 import type { City, Weather } from "../types.ts";
+import { c } from "./colors.ts";
 import { describeWeather } from "../services/weatherCodes.ts";
 
 function unitLabel(unit: Weather["unit"]): string {
@@ -6,7 +7,7 @@ function unitLabel(unit: Weather["unit"]): string {
 }
 
 export function formatTemperature(unit: Weather["unit"]): (temp: number) => string {
-  return (temp: number) => `${Math.round(temp)}${unitLabel(unit)}`;
+  return (temp: number) => c.yellow(`${Math.round(temp)}${unitLabel(unit)}`);
 }
 
 export function formatCityWeather(city: City, weather: Weather): string {
@@ -15,19 +16,19 @@ export function formatCityWeather(city: City, weather: Weather): string {
   const location = city.admin1
     ? `${city.name}, ${city.admin1}, ${city.country}`
     : `${city.name}, ${city.country}`;
-  return `${location}\n  ${info.emoji} ${info.label} — ${render(weather.temperature)}`;
+  return `${c.cyan(location)}\n  ${info.emoji} ${info.label} — ${render(weather.temperature)}`;
 }
 
 export function formatCityListItem(index: number, city: City): string {
   const location = city.admin1
     ? `${city.name}, ${city.admin1}, ${city.country}`
     : `${city.name}, ${city.country}`;
-  return `  ${index}. ${location}`;
+  return `  ${c.dim(String(index))}. ${location}`;
 }
 
 export function formatSearchResult(index: number, city: City): string {
   const location = city.admin1
     ? `${city.name}, ${city.admin1}, ${city.country}`
     : `${city.name}, ${city.country}`;
-  return `  [${index}] ${location}`;
+  return `  [${c.dim(String(index))}] ${location}`;
 }

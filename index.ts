@@ -10,6 +10,7 @@ import {
 } from "./src/ui/format.ts";
 import { getCurrentWeather } from "./src/services/weather.ts";
 import { searchCities } from "./src/services/geocoding.ts";
+import { c } from "./src/ui/colors.ts";
 
 const rl = createInterface({ input: stdin, output: stdout });
 
@@ -37,7 +38,7 @@ function toggleUnit(unit: Unit): Unit {
 async function showDefaultWeather(state: AppState): Promise<void> {
   const city = findCity(state, state.defaultCityId);
   if (!city) {
-    console.log("  No hay ciudad default. Usa opción 5 para establecer una.");
+    console.log(c.dim("  No hay ciudad default. Usa opción 5 para establecer una."));
     return;
   }
   try {
@@ -48,13 +49,13 @@ async function showDefaultWeather(state: AppState): Promise<void> {
     );
     console.log("\n" + formatCityWeather(city, weather));
   } catch (err) {
-    console.log(`  Error: ${(err as Error).message}`);
+    console.log(c.red(`  Error: ${(err as Error).message}`));
   }
 }
 
 async function showAllWeather(state: AppState): Promise<void> {
   if (state.cities.length === 0) {
-    console.log("  No hay ciudades guardadas. Usa opción 3 para agregar.");
+    console.log(c.dim("  No hay ciudades guardadas. Usa opción 3 para agregar."));
     return;
   }
   try {
@@ -73,7 +74,7 @@ async function showAllWeather(state: AppState): Promise<void> {
       console.log(formatCityWeather(city, weather));
     }
   } catch (err) {
-    console.log(`  Error: ${(err as Error).message}`);
+    console.log(c.red(`  Error: ${(err as Error).message}`));
   }
 }
 
@@ -83,12 +84,12 @@ async function searchAndAdd(state: AppState): Promise<void> {
   try {
     results = await searchCities(query);
   } catch (err) {
-    console.log(`  Error: ${(err as Error).message}`);
+    console.log(c.red(`  Error: ${(err as Error).message}`));
     return;
   }
 
   if (results.length === 0) {
-    console.log("  No se encontraron ciudades.");
+    console.log(c.dim("  No se encontraron ciudades."));
     return;
   }
 
@@ -97,35 +98,35 @@ async function searchAndAdd(state: AppState): Promise<void> {
 
   const idx = parseIndex(await prompt("  Selecciona índice: "), results.length);
   if (idx === null) {
-    console.log("  Selección inválida.");
+    console.log(c.dim("  Selección inválida."));
     return;
   }
 
   const chosen = results[idx - 1];
   if (!chosen) {
-    console.log("  Selección inválida.");
+    console.log(c.dim("  Selección inválida."));
     return;
   }
 
   if (state.cities.some((c) => c.id === chosen.id)) {
-    console.log("  Esta ciudad ya está en la lista.");
+    console.log(c.dim("  Esta ciudad ya está en la lista."));
     return;
   }
 
   state.cities.push(chosen);
-  console.log(`  Agregada: ${chosen.name}, ${chosen.country}`);
+  console.log(c.green(`  Agregada: ${chosen.name}, ${chosen.country}`));
 }
 
 async function removeCity(state: AppState): Promise<void> {
   if (state.cities.length === 0) {
-    console.log("  No hay ciudades para eliminar.");
+    console.log(c.dim("  No hay ciudades para eliminar."));
     return;
   }
   console.log("  Ciudades:");
   state.cities.forEach((c, i) => console.log(formatCityListItem(i + 1, c)));
   const idx = parseIndex(await prompt("  Selecciona índice a eliminar: "), state.cities.length);
   if (idx === null) {
-    console.log("  Índice inválido.");
+    console.log(c.dim("  Índice inválido."));
     return;
   }
   const removed = state.cities.splice(idx - 1, 1)[0];
@@ -133,25 +134,25 @@ async function removeCity(state: AppState): Promise<void> {
   if (state.defaultCityId === removed.id) {
     state.defaultCityId = null;
   }
-  console.log(`  Eliminada: ${removed.name}, ${removed.country}`);
+  console.log(c.green(`  Eliminada: ${removed.name}, ${removed.country}`));
 }
 
 async function setDefaultCity(state: AppState): Promise<void> {
   if (state.cities.length === 0) {
-    console.log("  No hay ciudades guardadas. Agrega una con opción 3.");
+    console.log(c.dim("  No hay ciudades guardadas. Agrega una con opción 3."));
     return;
   }
   console.log("  Ciudades:");
   state.cities.forEach((c, i) => console.log(formatCityListItem(i + 1, c)));
   const idx = parseIndex(await prompt("  Selecciona default: "), state.cities.length);
   if (idx === null) {
-    console.log("  Índice inválido.");
+    console.log(c.dim("  Índice inválido."));
     return;
   }
   const chosen = state.cities[idx - 1];
   if (!chosen) return;
   state.defaultCityId = chosen.id;
-  console.log(`  Default: ${chosen.name}, ${chosen.country}`);
+  console.log(c.green(`  Default: ${chosen.name}, ${chosen.country}`));
 }
 
 type ActionResult = "continue" | "exit";
@@ -175,13 +176,13 @@ async function dispatch(state: AppState, option: string): Promise<ActionResult> 
       return "continue";
     case "8": {
       state.unit = toggleUnit(state.unit);
-      console.log(`  Unidad: ${state.unit === "celsius" ? "°C" : "°F"}`);
+      console.log(c.green(`  Unidad: ${state.unit === "celsius" ? "°C" : "°F"}`));
       return "continue";
     }
     case "9":
       return "exit";
     default:
-      console.log("  Opción inválida.");
+      console.log(c.dim("  Opción inválida."));
       return "continue";
   }
 }
@@ -199,7 +200,7 @@ async function main(): Promise<void> {
   }
 
   rl.close();
-  console.log("  ¡Hasta luego!");
+  console.log(c.green("  ¡Hasta luego!"));
 }
 
 await main();
