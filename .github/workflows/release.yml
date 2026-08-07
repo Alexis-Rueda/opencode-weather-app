@@ -1,0 +1,169 @@
+name: release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - package.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset_name: weather-linux-x64
+            binary_name: weather
+          - os: windows-latest
+            asset_name: weather-windows-x64.exe
+            binary_name: weather.exe
+          - os: macos-latest
+            asset_name: weather-macos-x64
+            binary_name: weather
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: read version
+        id: version
+        shell: bash
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: tag exists check
+        id: tag_check
+        shell: bash
+        run: |
+          if git rev-parse "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tag v${{ steps.version.outputs.version }} already exists. Skipping release."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: install dependencies
+        if: steps.tag_check.outputs.exists != 'true'
+        run: bun install --frozen-lockfile
+
+      - name: typecheck
+        if: steps.tag_check.outputs.exists != 'true'
+        run: bunx tsc --noEmit
+
+      - name: test
+        if: steps.tag_check.outputs.exists != 'true'
+        run: bun test
+
+      - name: build binary
+        if: steps.tag_check.outputs.exists != 'true'
+        working-directory: .
+        run: bun build --compile index.ts --outfile ${{ matrix.binary_name }}
+
+      - name: rename and checksum
+        if: steps.tag_check.outputs.exists != 'true'
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          mv "${{ matrix.binary_name }}" "release-assets/${{ matrix.asset_name }}"
+          cd release-assets
+          sha256sum "${{ matrix.asset_name }}" >> sha256.txt
+
+      - name: upload artifact
+        if: steps.tag_check.outputs.exists != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ matrix.os }}
+          path: release-assets/
+
+  publish:
+    name: publish release
+    needs: release
+    if: needs.release.outputs.tag_exists != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: read version
+        id: version
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: tag exists check
+        id: tag_check
+        run: |
+          if git rev-parse "refs/tags/v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag v${{ steps.version.outputs.version }} already exists."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "v${{ steps.version.outputs.version }}" -m "Release v${{ steps.version.outputs.version }}"
+            git push origin "v${{ steps.version.outputs.version }}"
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: generate checksums
+        working-directory: dist
+        run: sha256sum weather-* > checksums.txt
+
+      - name: generate changelog
+        id: changelog
+        working-directory: dist
+        run: |
+          if [ "${{ steps.tag_check.outputs.exists }}" = "true" ]; then
+            echo "body=Release v${{ steps.version.outputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            PREV_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p' || true)
+            if [ -z "$PREV_TAG" ]; then
+              RANGE=""
+            else
+              RANGE="$PREV_TAG..HEAD"
+            fi
+            BODY=$(git log $RANGE --pretty=format:"- %s (%h)" --no-merges | head -100)
+            echo "body<<EOF" >> "$GITHUB_OUTPUT"
+            echo "$BODY" >> "$GITHUB_OUTPUT"
+            echo "EOF" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: create release
+        if: steps.tag_check.outputs.exists != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          body: ${{ steps.changelog.outputs.body }}
+          files: |
+            dist/weather-linux-x64
+            dist/weather-windows-x64.exe
+            dist/weather-macos-x64
+            dist/checksums.txt
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
