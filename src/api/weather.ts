@@ -1,15 +1,14 @@
-import type { Unit, Weather, DailyForecast } from "../types.ts";
+import type { DailyForecast, Unit, Weather } from "../types/Weather.ts";
+import { FORECAST_DAYS, FORECAST_URL } from "../utils/constants.ts";
 
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-
-type ForecastResponse = {
+type CurrentResponse = {
   current?: {
     temperature_2m?: number;
     weather_code?: number;
   };
 };
 
-type DailyForecastResponse = {
+type DailyResponse = {
   daily?: {
     time?: string[];
     temperature_2m_max?: number[];
@@ -36,7 +35,7 @@ export async function getCurrentWeather(
     throw new Error(`Forecast error: ${response.status} ${response.statusText}`);
   }
 
-  const data = (await response.json()) as ForecastResponse;
+  const data = (await response.json()) as CurrentResponse;
   const current = data.current;
   if (!current || current.temperature_2m === undefined || current.weather_code === undefined) {
     throw new Error("Respuesta de forecast incompleta");
@@ -53,7 +52,7 @@ export async function getDailyForecast(
   latitude: number,
   longitude: number,
   unit: Unit,
-  days = 7,
+  days = FORECAST_DAYS,
 ): Promise<DailyForecast[]> {
   const params = new URLSearchParams({
     latitude: String(latitude),
@@ -69,7 +68,7 @@ export async function getDailyForecast(
     throw new Error(`Forecast error: ${response.status} ${response.statusText}`);
   }
 
-  const data = (await response.json()) as DailyForecastResponse;
+  const data = (await response.json()) as DailyResponse;
   const daily = data.daily;
   if (
     !daily ||

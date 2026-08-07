@@ -1,28 +1,42 @@
 # AGENTS.md
 
 ## Stack
-- Bun runtime + TypeScript, ESM. Entrypoint: `index.ts` (set as `module` in `package.json`).
-- No `scripts` in `package.json`; no test/lint/typecheck configs wired up.
+- Bun runtime + TypeScript, ESM. Entrypoint: `index.ts`.
+- `package.json` scripts: `start` (run), `dev` (watch), `build` (compile to `weather`).
 
 ## Commands
-- Run: `bun run index.ts`
-- Typecheck (compile-check, since `tsconfig.json` has `noEmit`): `bun build --no-bundle --target=bun ./index.ts`
-- Install deps: `bun install`
-- Build standalone executable (project goal per `README.md`): `bun build --compile ./index.ts --outfile ./weather`
+- Run: `bun run index.ts`.
+- Typecheck: `bun build --no-bundle --target=bun ./index.ts` o `bunx tsc --noEmit`.
+- Install: `bun install`.
+- Build executable: `bun build --compile index.ts --outfile weather`.
 
 ## tsconfig quirks
 - `module: Preserve`, `moduleResolution: bundler`, `verbatimModuleSyntax: true`, `allowImportingTsExtensions: true`, `noEmit: true`.
 - `types: ["bun"]` — use Bun globals/types, not Node typings.
 - Strict flags on: `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`.
 
-## Toolchain rules
-- See `bun-instructions.md` at repo root for Bun-first conventions (run with `bun`, test with `bun test`, install with `bun install`, etc.). Already provided.
+## Source layout
+```
+src/
+├── actions/        # Acciones del menú (cada opción → un archivo)
+├── presentation/   # CLI: menu, input, output, ascii
+├── storage/        # citiesStorage, settingsStorage, paths
+├── types/          # City, Weather, Settings, AppState, MenuOption
+├── api/            # OpenMeteo: geocoding, weather
+└── utils/          # format, constants, colors
+index.ts            # Entrypoint: loadState → loop (renderMenu → dispatch → saveState)
+```
+
+## Storage
+- Directorio: `~/.config/weather-cli/`.
+- `cities.json` — `City[]` (validado con `isValidCity` al cargar).
+- `settings.json` — `{ defaultCityId: string | null, unit: "celsius" | "fahrenheit" }`.
+- `loadState` cruza ambos: si `defaultCityId` no existe en `cities`, se setea a `null`.
 
 ## Conventions
+- Code identifiers in English. No comments unless they add value.
+- `City.id` se genera en `api/geocoding.ts` como `"${latitude},${longitude}"`.
+- URLs OpenMeteo centralizadas en `utils/constants.ts`.
 
-- Code identifiers and useful comments in English (per global agent rules).
-- Puedes usar `@bun-instructions.md` para obtener instruciones de Bun.
-- No comments unless they add value.
-- OpenMeteo APIs (no key required) — base URLs in `README.md`:
-  - Geocoding: `https://geocoding-api.open-meteo.com/v1/search`
-  - Forecast: `https://api.open-meteo.com/v1/forecast`
+## Toolchain rules
+- See `bun-instructions.md` at repo root.

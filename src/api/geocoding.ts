@@ -1,6 +1,5 @@
-import type { City } from "../types.ts";
-
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
+import type { City } from "../types/City.ts";
+import { GEOCODING_URL, SEARCH_LIMIT } from "../utils/constants.ts";
 
 type GeocodeResponse = {
   results?: Array<{
@@ -13,7 +12,7 @@ type GeocodeResponse = {
   }>;
 };
 
-export async function searchCities(query: string, limit = 5): Promise<City[]> {
+export async function searchCities(query: string, limit = SEARCH_LIMIT): Promise<City[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
